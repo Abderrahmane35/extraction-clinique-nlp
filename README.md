@@ -12,6 +12,17 @@ Le rapport (5 pages) est dans [`rapport/rapport.pdf`](rapport/rapport.pdf).
 
 ![Interface : mentions surlignées selon leur contexte](rapport/figures/interface.png)
 
+## Essayer l'interface en un clic
+
+1. Installer [Python](https://www.python.org/downloads/) 3.10 ou plus récent (sous Windows, cocher
+   « Add python.exe to PATH » pendant l'installation).
+2. Télécharger le dépôt : bouton vert **Code > Download ZIP**, puis décompresser.
+3. Double-cliquer sur **`lancer.bat`** (Windows), ou lancer `./lancer.sh` dans un terminal (Mac, Linux).
+
+Au premier lancement, le script installe les dépendances et télécharge les deux modèles
+CamemBERT-bio (environ 850 Mo au total) : compter 5 à 10 minutes. Les fois suivantes, l'interface
+s'ouvre en quelques secondes dans le navigateur. Tout tourne sur l'ordinateur, sans GPU.
+
 ## Ce que fait le projet
 
 La chaîne de traitement a deux étapes, évaluées séparément puis ensemble :
@@ -58,6 +69,7 @@ Le détail, les écarts-types et l'évaluation de bout en bout sont dans le rapp
 
 ```
 app.py                      interface Streamlit
+lancer.bat, lancer.sh       installation et lancement de l'interface en un clic
 src/                        code réutilisé par les scripts, les notebooks et l'interface
   e3c.py                    lecture du corpus E3C (XMI)
   analyse.py                chaîne complète : phrases, repérage, contexte, âge et sexe
@@ -100,13 +112,16 @@ en reportant dans sa section 2 les nombres d'époques choisis par le 05).
 ### Interface
 
 ```bash
+python scripts/telecharger_modeles.py   # modèles publiés dans la release « modeles-v1 »
 streamlit run app.py
 ```
 
-Les modèles entraînés (environ 450 Mo chacun) ne sont pas dans le dépôt. Les notebooks 04 et 05
-les écrivent dans `modeles/contexte_<modele>/` et `modeles/ner_<modele>/` ; une fois copiés
-dans `modeles/`, ils apparaissent dans le panneau latéral. Sans eux, l'interface fonctionne
-avec le lexique et les règles. Tout le traitement est local : aucun texte n'est envoyé sur internet.
+Les modèles entraînés (environ 450 Mo chacun) sont trop lourds pour le dépôt : ils sont publiés
+dans la [release `modeles-v1`](https://github.com/Abderrahmane35/extraction-clinique-nlp/releases)
+et téléchargés dans `modeles/` par le script (ou par `lancer.bat` / `lancer.sh`). Les notebooks 04
+et 05 les produisent dans `modeles/contexte_<modele>/` et `modeles/ner_<modele>/`. Sans eux,
+l'interface fonctionne avec le lexique et les règles. Tout le traitement est local : aucun texte
+n'est envoyé sur internet.
 
 ## Données et licence
 

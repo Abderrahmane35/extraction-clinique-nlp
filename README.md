@@ -29,18 +29,19 @@ La chaîne de traitement a deux étapes, évaluées séparément puis ensemble :
 
 | Étape | Tâche | Méthodes comparées |
 |---|---|---|
-| 1. Repérage | Reconnaissance d'entités (NER, étiquettes B/I/O) | lexique, CamemBERT-bio, DrBERT, CamemBERT |
-| 2. Contexte | Classification : affirmé / nié / hypothétique | règles type NegEx, règles EDS-NLP (AP-HP), CamemBERT-bio, DrBERT, CamemBERT |
+| 1. Repérage | Reconnaissance d'entités (NER, étiquettes B/I/O) | lexique, CamemBERT-bio, DrBERT |
+| 2. Contexte | Classification : affirmé / nié / hypothétique | règles type NegEx, règles EDS-NLP (AP-HP), CamemBERT-bio, DrBERT |
 
 - Modèles fine-tunés : [CamemBERT-bio](https://huggingface.co/almanach/camembert-bio-base) et
-  [DrBERT](https://huggingface.co/Dr-BERT/DrBERT-7GB) (biomédicaux français),
-  [CamemBERT](https://huggingface.co/almanach/camembert-base) (français général, pour mesurer
-  l'apport du pré-entraînement médical).
+  [DrBERT](https://huggingface.co/Dr-BERT/DrBERT-7GB) (biomédicaux français) ;
+  [CamemBERT](https://huggingface.co/almanach/camembert-base) général dans les courbes
+  d'apprentissage, pour mesurer l'apport du pré-entraînement médical.
 - Références sans apprentissage : un lexique tiré des annotations, nos règles de type NegEx,
   et les règles d'[EDS-NLP](https://github.com/aphp/edsnlp), utilisées à l'AP-HP.
 - Évaluation : découpage par document, validation croisée, trois graines, courbes
   d'apprentissage, F1 strict et souple, rappel sur les entités jamais vues, évaluation de
-  bout en bout sur 45 documents jamais vus, analyse d'erreurs.
+  bout en bout sur 45 documents jamais vus (références par règles ; le notebook 06 étend cette
+  évaluation aux modèles), analyse d'erreurs.
 - Interface Streamlit locale : coller un texte ou déposer un fichier (.txt, .pdf, .docx),
   ou comparer les prédictions à l'annotation de référence sur un document du corpus.
 
@@ -51,6 +52,7 @@ La chaîne de traitement a deux étapes, évaluées séparément puis ensemble :
 | Méthode | F1 macro | F1 nié | F1 hypothétique |
 |---|---:|---:|---:|
 | Règles type NegEx | 0,755 | 0,881 | 0,423 |
+| Règles EDS-NLP (AP-HP) | 0,746 | 0,855 | 0,421 |
 | **CamemBERT-bio** | **0,889** | **0,951** | **0,730** |
 | DrBERT | 0,787 | 0,933 | 0,449 |
 
@@ -99,6 +101,7 @@ pip install edsnlp                 # facultatif : règles EDS-NLP
 python scripts/02_explorer.py          # statistiques du corpus
 python scripts/03_baseline_contexte.py # règles NegEx sur le contexte
 python scripts/05_preparer_ner.py --e3c CHEMIN/E3C-Corpus   # données NER + lexique
+python scripts/07_references_eds.py    # nos règles et EDS-NLP : contexte et bout en bout (sans GPU)
 ```
 
 Les données préparées sont déjà dans `data/processed/`. Pour tout régénérer depuis le corpus
@@ -107,7 +110,8 @@ brut : `python scripts/01_preparer_donnees.py` (télécharge E3C).
 Les notebooks se lancent dans Google Colab avec un GPU T4 : copier le dépôt sur Google Drive
 (`MyDrive/projet_nlp_clinique`), ouvrir le notebook, `Exécution > Tout exécuter`.
 Ordre : 04 (contexte, 25 à 40 min), 05 (NER, 1 h 15 à 1 h 30), 06 (bout en bout, 25 à 40 min,
-en reportant dans sa section 2 les nombres d'époques choisis par le 05).
+en reportant dans sa section 2 les nombres d'époques choisis par le 05). Le 06 fonctionne aussi
+sur Kaggle (GPU gratuit) : il détecte l'environnement tout seul.
 
 ### Interface
 

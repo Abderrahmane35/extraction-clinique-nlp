@@ -15,8 +15,8 @@ contient le mot cherché alors que le patient n'en a pas.
 Ce projet construit et évalue une chaîne de traitement en deux étapes, sur des textes cliniques en
 français : (1) la **reconnaissance des entités** cliniques (NER), (2) la **classification de leur
 contexte** (affirmé, nié, hypothétique). Pour chaque étape, des méthodes simples servent de
-référence face à des modèles de langue biomédicaux fine-tunés. La chaîne est ensuite évaluée de
-bout en bout et rendue utilisable dans une interface locale.
+référence face à des modèles de langue biomédicaux fine-tunés, y compris les règles utilisées par
+l'entrepôt de données de l'AP-HP. La chaîne est rendue utilisable dans une interface locale.
 
 ## 2. Données
 
@@ -50,8 +50,9 @@ des marqueurs dans sa phrase (« ne montrait pas d' `<e>` embolie pulmonaire `</
 est pondérée par classe pour ne pas ignorer les classes rares.
 
 **Modèles comparés.** **CamemBERT-bio** (CamemBERT dont le pré-entraînement a été prolongé sur des
-textes biomédicaux français), **DrBERT** (pré-entraîné de zéro sur un corpus médical français) et
-**CamemBERT** général, pour mesurer ce qu'apporte le pré-entraînement médical.
+textes biomédicaux français) et **DrBERT** (pré-entraîné de zéro sur un corpus médical français).
+Le **CamemBERT** général sert de point de comparaison dans les courbes d'apprentissage, pour
+mesurer ce qu'apporte le pré-entraînement médical.
 
 **Protocole d'évaluation.** Toutes les séparations se font **par document**, pour qu'une phrase ne
 soit jamais à la fois en entraînement et en test. Le contexte est évalué en **validation croisée**
@@ -59,9 +60,9 @@ soit jamais à la fois en entraînement et en test. Le contexte est évalué en 
 sur le test officiel, avec **3 graines** (moyenne et écart-type), en F1 **strict** (bornes exactes)
 et **souple** (chevauchement), et avec le **rappel des entités jamais vues**. Les nombres d'époques
 sont choisis sur des **courbes d'apprentissage** mesurées sur une validation prise dans
-l'entraînement, jamais sur le test. Enfin, l'**évaluation de bout en bout** applique la chaîne
-complète de l'interface au texte brut des 45 documents de test, avec des modèles entraînés sur les
-36 autres : une mention n'est réussie que si elle est trouvée **et** correctement jugée.
+l'entraînement, jamais sur le test. Enfin, une **évaluation de bout en bout** applique la chaîne de
+l'interface au texte brut des 45 documents de test : une mention n'est réussie que si elle est
+trouvée **et** correctement jugée.
 
 ## 4. Résultats
 
@@ -69,17 +70,22 @@ complète de l'interface au texte brut des 45 documents de test, avec des modèl
 
 | Méthode | F1 macro | F1 affirmé | F1 nié | F1 hypothétique |
 |---|---:|---:|---:|---:|
-| Règles type NegEx | 0,755 | 0,960 | 0,881 | 0,423 |
-| Règles EDS-NLP (AP-HP) | en cours | | | |
+| Règles type NegEx (les nôtres) | 0,755 | 0,960 | 0,881 | 0,423 |
+| Règles EDS-NLP (AP-HP) | 0,746 | 0,962 | 0,855 | 0,421 |
 | **CamemBERT-bio** | **0,889** | **0,985** | **0,951** | **0,730** |
 | DrBERT | 0,787 | 0,978 | 0,933 | 0,449 |
-| CamemBERT (général) | en cours | | | |
 
-CamemBERT-bio est nettement au-dessus des règles, surtout sur les hypothèses : il en retrouve 23 sur
-32, contre 15 pour les règles. La négation simple est déjà bien traitée par des règles (0,88) ; le
-gain du modèle vient des tournures que les règles comprennent mal. L'écart-type entre plis est
-élevé pour toutes les méthodes (environ 0,09, avec 6 à 7 hypothèses par pli), mais le classement est
-le même sur l'ensemble des prédictions.
+Les règles n'apprenant rien, elles sont évaluées sur les 1 012 mentions, ce qui équivaut à la
+validation croisée. **CamemBERT-bio dépasse de 13 à 14 points les deux systèmes de règles**, y
+compris celui de l'AP-HP, conçu sur de vrais comptes rendus hospitaliers. Nos règles et celles
+d'EDS-NLP font jeu égal : la référence n'a donc pas été choisie trop faible. Toutes deux plafonnent
+sur les hypothèses (15 et 12 retrouvées sur 32, contre 23 pour CamemBERT-bio) : les tournures
+d'hypothèse (« évoquée devant », « à éliminer ») sont trop variées pour une liste de déclencheurs.
+La négation simple, elle, est déjà bien traitée par des règles. L'écart-type entre plis est élevé
+pour toutes les méthodes (environ 0,09, avec 6 à 7 hypothèses par pli), mais le classement est le
+même sur l'ensemble des prédictions. Sur le seul test fixe, EDS-NLP passe devant nos règles (0,781
+contre 0,684), mais l'écart tient presque entièrement à ses 6 hypothèses : c'est la raison d'être
+de la validation croisée.
 
 **Tableau 2. Repérage, test officiel (695 entités), moyenne ± écart-type sur 3 graines.**
 
@@ -91,7 +97,6 @@ le même sur l'ensemble des prédictions.
 | CamemBERT-bio | layer 1 + 2 | 0,633 ± 0,004 | 0,828 | 0,54 |
 | DrBERT | layer 1 | 0,597 ± 0,004 | 0,838 | 0,60 |
 | DrBERT | layer 1 + 2 | 0,633 ± 0,010 | 0,812 | 0,51 |
-| CamemBERT (général) | layer 1 / 1 + 2 | en cours | | |
 
 Les modèles gagnent 16 à 26 points de F1 strict sur le lexique et retrouvent environ 60 % des
 entités jamais vues. L'écart entre F1 strict (0,63) et souple (0,86) montre que la plupart des
@@ -101,26 +106,30 @@ les entités nouvelles (0,54 contre 0,64) ; l'annotation semi-automatique, plus 
 « lexicale », lui apprend à s'en tenir aux termes connus.
 
 **Courbes d'apprentissage (figure 1).** Le F1 de validation de CamemBERT-bio dépasse 0,6 dès la
-4ᵉ époque puis oscille entre 0,59 et 0,66 : tout nombre d'époques entre 6 et 12 se vaut. CamemBERT
-général démarre plus lentement (F1 nul pendant trois époques) et plafonne plus bas, premier signe
-de l'apport du pré-entraînement médical. DrBERT amène sa perte d'entraînement presque à zéro tandis
-que sa perte de validation remonte dès la 2ᵉ époque : il apprend son jeu d'entraînement par cœur,
-ce qui suggère un taux d'apprentissage trop élevé pour lui.
+4ᵉ époque puis oscille entre 0,59 et 0,66 : tout nombre d'époques entre 6 et 12 se vaut. Entraîné
+dans les mêmes conditions, CamemBERT général démarre plus lentement (F1 nul pendant trois époques)
+et plafonne plus bas (meilleur F1 de validation 0,62 contre 0,66) : c'est un signe de l'apport du
+pré-entraînement médical, à confirmer sur le test. DrBERT amène sa perte d'entraînement presque à
+zéro tandis que sa perte de validation remonte dès la 2ᵉ époque : il apprend son jeu
+d'entraînement par cœur, ce qui suggère un taux d'apprentissage trop élevé pour lui.
 
-![Figure 1. Courbes d'apprentissage de la NER (perte et F1 de validation par époque).](../resultats/courbes_ner.png)
+![Figure 1. Courbes d'apprentissage de la NER pour CamemBERT-bio et DrBERT (perte et F1 de validation par époque, 15 % de l'entraînement mis de côté).](../resultats/courbes_ner.png)
 
-**Tableau 3. Bout en bout, 45 documents jamais vus (715 mentions annotées).**
+**Tableau 3. Bout en bout, 45 documents jamais vus (715 mentions annotées), lexique construit sans
+ces documents.**
 
 | Système | F1 repérage souple | F1 bout en bout souple | F1 négations de bout en bout |
 |---|---:|---:|---:|
-| Lexique + règles | 0,651 | 0,619 | 0,453 |
-| Vraies mentions + règles | 1 | 0,945 | 0,864 |
-| Chaîne complète (CamemBERT-bio) | en cours | | |
+| Lexique + nos règles | 0,651 | 0,619 | 0,453 |
+| Lexique + règles EDS-NLP | 0,651 | 0,633 | 0,486 |
+| Vraies mentions + nos règles | 1 | 0,945 | 0,864 |
+| Vraies mentions + règles EDS-NLP | 1 | 0,955 | 0,882 |
 
-Même sans modèle, ce tableau isole un résultat important : avec les mentions parfaites, les règles
-retrouvent bien les négations (0,86) ; avec le lexique, on tombe à 0,45. **La plupart des négations
-perdues le sont au repérage, pas au jugement** : améliorer la NER compte autant que le modèle de
-contexte.
+Ce tableau isole un résultat important : avec les mentions parfaites, les règles retrouvent bien
+les négations (0,86 à 0,88) ; avec le lexique, on tombe sous 0,5. **La plupart des négations perdues
+le sont au repérage, pas au jugement** : améliorer la NER compte autant que le modèle de contexte.
+La NER fine-tunée trouvant bien plus d'entités que le lexique (F1 souple 0,86 contre 0,64 au
+tableau 2), c'est elle qui devrait apporter le gain le plus important de bout en bout.
 
 ## 5. Analyse d'erreurs
 
@@ -159,6 +168,10 @@ contrainte indispensable pour des données de santé.
 - **Une proximité entre pré-entraînement et test** : le corpus de pré-entraînement de CamemBERT-bio
   inclut la couche non annotée d'E3C. Nous avons vérifié qu'aucun des 81 documents annotés n'y figure,
   mais le modèle a vu des textes du même genre.
+- **Une évaluation de bout en bout incomplète** : la chaîne avec les deux modèles fine-tunés, entraînés
+  sans les documents de test, n'a pas pu être exécutée faute de quota GPU. Le notebook correspondant
+  (`06_bout_en_bout`) est fourni dans le dépôt, de même que la comparaison complète au CamemBERT
+  général (notebooks 04 et 05).
 
 Pistes : tester le modèle de contexte sur un autre corpus français annoté en négation (CAS, ESSAI)
 pour mesurer sa généralisation ; ajouter des données de NER d'un autre genre (QUAERO) ; comparer à

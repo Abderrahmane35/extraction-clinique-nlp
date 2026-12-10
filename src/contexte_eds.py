@@ -58,13 +58,14 @@ class ContexteEDS:
 
     def classer(self, texte: str, debut: int, fin: int) -> str:
         doc = self._doc_vide(texte)
-        span = doc.char_span(debut, fin, alignment_mode="expand")
+        # une étiquette est obligatoire : spaCy ignore les entités sans étiquette
+        span = doc.char_span(debut, fin, label="MENTION", alignment_mode="expand")
         if span is None:
             return "affirme"
         doc.ents = [span]
         for composant in self._composants():   # sentences, negation, hypothesis
             doc = composant(doc)
-        mention = doc.ents[0]
+        mention = doc.ents[0] if doc.ents else span
         if mention._.negation:
             return "nie"
         if mention._.hypothesis:
